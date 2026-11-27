@@ -7,7 +7,20 @@ let nextTime = 0
 let step = 0
 let wanted: MusicTrack | null = null
 let playing: MusicTrack | null = null
+// Home music is OFF by default and is never remembered as "on", so opening the
+// site never starts music by itself. Race music has its own setting (default ON)
+// that is stored separately, so the two never influence each other.
 let prefs = { music: false, sound: true }
+const RACE_MUSIC_KEY = "cyberquest-race-music"
+let raceMusic = readRaceMusic()
+
+function readRaceMusic() {
+  try {
+    return typeof window === "undefined" || window.localStorage.getItem(RACE_MUSIC_KEY) !== "off"
+  } catch {
+    return true
+  }
+}
 
 const TRACKS = {
   // Calm, bright arpeggio for the menus.
@@ -34,7 +47,7 @@ function getCtx() {
     master.gain.value = 0.5
     master.connect(ctx.destination)
   }
-  if (ctx.state === "suspended") void ctx.resume()
+  if (ctx.state === "suspended") ctx.resume().catch(() => { /* resumes on the next user gesture */ })
   return ctx
 }
 
@@ -80,7 +93,7 @@ function halt() {
 }
 
 function apply() {
-  const target = wanted === "home" && !prefs.music ? null : wanted
+  const target = wanted === "home" && !prefs.music ? null : wanted === "race" && !raceMusic ? null : wanted
   if (target === playing) return
   halt()
   if (!target) return
@@ -108,6 +121,16 @@ export function unlockAudio() {
 
 export function setAudioPrefs(next: { music: boolean; sound: boolean }) {
   prefs = next
+  apply()
+}
+
+export function getRaceMusic() {
+  return raceMusic
+}
+
+export function setRaceMusic(on: boolean) {
+  raceMusic = on
+  try { window.localStorage.setItem(RACE_MUSIC_KEY, on ? "on" : "off") } catch { /* storage unavailable */ }
   apply()
 }
 

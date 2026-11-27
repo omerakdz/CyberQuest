@@ -43,5 +43,5 @@ export function RaceTrack({ state }: { state: TrackState }) {
     sceneRef.current?.applyState(state)
   }, [state])
 
-  return <div ref={containerRef} className="race-track-canvas" aria-label="Race track" />
+  return <div ref={containerRef} className={state.cars.length > 8 ? "race-track-canvas many" : "race-track-canvas"} aria-label="Racebaan" />
 }

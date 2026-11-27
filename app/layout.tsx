@@ -9,6 +9,7 @@ import './fact-or-fact.css'
 import './ai-lab.css'
 import './digital-footprint.css'
 import './fit-viewport.css'
+import './account.css'
 
 export const metadata: Metadata = {
   title: 'CyberQuest — Leer. Speel. Level up.',

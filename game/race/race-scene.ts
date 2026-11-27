@@ -26,6 +26,7 @@ type CarSprite = {
   container: Phaser.GameObjects.Container
   targetX: number
   lastProgress: number
+  width: number
 }
 
 export class RaceScene extends Phaser.Scene {
@@ -37,6 +38,7 @@ export class RaceScene extends Phaser.Scene {
   private lastCountdown: string | null = null
   private winnerShown: string | null = null
   private ready = false
+  private compact = false
 
   constructor() {
     super("RaceScene")
@@ -123,11 +125,43 @@ export class RaceScene extends Phaser.Scene {
     const finish = this.add.text(FINISH_X - 4, TOP - 22, "FINISH", { fontFamily: "monospace", fontSize: "12px", color: "#ffc84a" }).setDepth(2)
     this.laneObjects.push(road, start, finish)
 
+    // Up to 8 cars get the big cartoon cars. With more players (up to 30) every
+    // car gets a slim lane: a small car, the name in the left margin and a
+    // highlighted lane for the player themself, so all 30 stay readable.
+    const compact = count > 8
+    this.compact = compact
     this.state.cars.forEach((car, index) => {
       const y = TOP + index * laneHeight + laneHeight / 2
+      const color = CAR_COLORS[index % CAR_COLORS.length]
+      if (compact) {
+        if (car.isYou) {
+          const band = this.add.graphics().setDepth(2)
+          band.fillStyle(0x38ddff, 0.16).fillRect(0, y - laneHeight / 2, WIDTH, laneHeight)
+          band.lineStyle(1, 0x38ddff, 0.7).strokeRect(0, y - laneHeight / 2, WIDTH, laneHeight)
+          this.laneObjects.push(band)
+        }
+        const fontSize = Math.max(8, Math.min(13, Math.floor(laneHeight * 0.78)))
+        const name = car.name.length > 11 ? `${car.name.slice(0, 10)}…` : car.name
+        const label = this.add.text(START_X - 6, y, car.isYou ? `▶ ${name}` : name, {
+          fontFamily: "monospace",
+          fontSize: `${fontSize}px`,
+          fontStyle: "bold",
+          color: car.isYou ? "#38ddff" : "#d7e3f1",
+        }).setOrigin(1, 0.5).setDepth(3)
+        this.laneObjects.push(label)
+        const h = Math.max(4, laneHeight * 0.64)
+        const w = Math.max(18, h * 2.6)
+        const container = this.add.container(START_X + w / 2 + 2, y).setDepth(10)
+        const body = this.add.graphics()
+        body.fillStyle(color, 1).fillRoundedRect(-w / 2, -h / 2, w, h, Math.min(6, h / 2))
+        body.fillStyle(0xcdeeff, 0.9).fillRect(w / 2 - h * 0.9, -h / 2 + 1, h * 0.45, h - 2)
+        if (car.isYou) body.lineStyle(2, 0xffffff, 1).strokeRoundedRect(-w / 2, -h / 2, w, h, Math.min(6, h / 2))
+        container.add(body)
+        this.cars.set(car.id, { container, targetX: container.x, lastProgress: 0, width: w })
+        return
+      }
       const size = Math.min(1.25, laneHeight / 52)
       const container = this.add.container(START_X - 40 * size, y).setDepth(10)
-      const color = CAR_COLORS[index % CAR_COLORS.length]
       const body = this.add.graphics()
       body.fillStyle(0x000000, 0.3).fillEllipse(0, 18 * size, 66 * size, 8 * size)
       body.fillStyle(color, 1).fillRoundedRect(-34 * size, -11 * size, 68 * size, 22 * size, 7 * size)
@@ -146,7 +180,7 @@ export class RaceScene extends Phaser.Scene {
         strokeThickness: 3,
       }).setOrigin(0.5)
       container.add([body, label])
-      this.cars.set(car.id, { container, targetX: container.x, lastProgress: 0 })
+      this.cars.set(car.id, { container, targetX: container.x, lastProgress: 0, width: 72 })
     })
   }
 
@@ -155,10 +189,12 @@ export class RaceScene extends Phaser.Scene {
       const sprite = this.cars.get(car.id)
       if (!sprite) return
       const progress = Math.min(1, Math.max(0, car.progress))
-      sprite.targetX = START_X + (FINISH_X - START_X - 36) * progress
+      sprite.targetX = this.compact
+        ? START_X + sprite.width / 2 + 2 + (FINISH_X - START_X - sprite.width - 4) * progress
+        : START_X + (FINISH_X - START_X - 36) * progress
       sprite.container.setAlpha(car.online ? 1 : 0.45)
       if (progress > sprite.lastProgress) {
-        this.sparkBurst(sprite.container.x - 34, sprite.container.y + 10, 0xffc84a, 8)
+        this.sparkBurst(sprite.container.x - sprite.width / 2, sprite.container.y + (this.compact ? 0 : 10), 0xffc84a, this.compact ? 4 : 8)
         this.tweens.add({ targets: sprite.container, scaleX: 1.12, scaleY: 1.12, duration: 110, yoyo: true })
       }
       sprite.lastProgress = progress

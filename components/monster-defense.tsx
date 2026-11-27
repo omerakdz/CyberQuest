@@ -1,5 +1,6 @@
 "use client"
 
+import { reportResult } from "@/lib/progress"
 import dynamic from "next/dynamic"
 import { useEffect, useReducer, useRef, useState } from "react"
 import { ArrowLeft, Flame, Heart, Lightbulb, Pause, Play, RotateCcw, Swords } from "lucide-react"
@@ -170,9 +171,12 @@ function tick(g: Game, dt: number): GameEvent[] {
   return events
 }
 
-type Props = { onBack: () => void; onRecord?: (wpm: number) => void }
+type Props = { onBack: () => void; onAward?: (xp: number) => void }
 
-export function MonsterDefense({ onBack, onRecord }: Props) {
+export function MonsterDefense({ onBack, onAward }: Props) {
+  // The game loop is created once, so it must read the latest callback through a ref.
+  const onAwardRef = useRef(onAward)
+  onAwardRef.current = onAward
   const G = useRef<Game>(newGame())
   const inputRef = useRef<HTMLInputElement>(null)
   const popupTimer = useRef<number | null>(null)
@@ -204,7 +208,8 @@ export function MonsterDefense({ onBack, onRecord }: Props) {
         if (event.type === "over") {
           setTyped("")
           const minutes = Math.max(0.1, game.playMs / 60000)
-          onRecord?.(Math.round(game.chars / 5 / minutes))
+          const wpm = Math.max(0, Math.min(250, Math.round(game.chars / 5 / minutes)))
+          onAwardRef.current?.(reportResult("monsters", { wave: Math.max(1, game.wave), score: Math.max(0, Math.round(game.score)), killed: Math.max(0, game.killed), wpm }))
         }
       }
       if ((game.phase !== "paused" && game.phase !== "ready" && game.phase !== "over") || events.length > 0) force()

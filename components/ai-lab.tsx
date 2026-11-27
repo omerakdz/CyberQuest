@@ -5,6 +5,7 @@ import { ArrowLeft, FlaskConical } from "lucide-react"
 import { LabGame } from "@/components/lab-game"
 import { LAB_GAMES, LAB_IDS, emptyLabProgress, labCompleted, labStars, loadLabProgress, recordLabResult, saveLabProgress, type LabGameId, type LabProgress } from "@/lib/lab"
 import { setMusicTrack } from "@/lib/race-audio"
+import { reportResult } from "@/lib/progress"
 
 export function AiLab({ onBack, onAward }: { onBack: () => void; onAward: (xp: number) => void }) {
   const [progress, setProgress] = useState<LabProgress>(emptyLabProgress)
@@ -20,11 +21,12 @@ export function AiLab({ onBack, onAward }: { onBack: () => void; onAward: (xp: n
   }, [])
 
   const complete = (game: LabGameId, level: number, stars: number) => {
+    const improved = (progressRef.current[game]?.stars[String(level)] ?? -1) < stars
     const next = recordLabResult(progressRef.current, game, level, stars)
     progressRef.current = next
     setProgress(next)
     saveLabProgress(next)
-    onAward(50 + 25 * stars)
+    onAward(reportResult(`lab:${game}`, { level, stars }, improved))
   }
 
   if (active) {

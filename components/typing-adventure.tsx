@@ -2,10 +2,12 @@
 
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react"
 import { ArrowLeft, Check, Lock, Medal, RotateCcw, Trophy } from "lucide-react"
-import { adventureLevels, emptyProgress, getAdventureLevel, medalFor, medalRank, type AdventureProgress, type LevelResult, type Medal as MedalType } from "@/lib/typing-adventure"
+import { scopedKey, writeJSON } from "@/lib/storage"
+import { reportResult } from "@/lib/progress"
+import { ADVENTURE_STORAGE_KEY, adventureLevels, emptyProgress, getAdventureLevel, medalFor, medalRank, type AdventureProgress, type LevelResult, type Medal as MedalType } from "@/lib/typing-adventure"
 
 type AdventureScreen = "map" | "level" | "result" | "final"
-const STORAGE_KEY = "cyberquest-typing-adventure-v1"
+
 const medalLabel: Record<MedalType, string> = { gold: "GOLD", silver: "SILVER", bronze: "BRONZE" }
 
 export function TypingAdventure({ onBack, onAward }: { onBack: () => void; onAward: (xp: number) => void }) {
@@ -25,7 +27,7 @@ export function TypingAdventure({ onBack, onAward }: { onBack: () => void; onAwa
   const loaded = useRef(false)
   useEffect(() => {
     try {
-      const raw = localStorage.getItem(STORAGE_KEY)
+      const raw = localStorage.getItem(scopedKey(ADVENTURE_STORAGE_KEY))
       if (raw) {
         const parsed = JSON.parse(raw) as AdventureProgress
         if (parsed && typeof parsed.unlocked === "number" && parsed.results) setProgress(parsed)
@@ -34,7 +36,7 @@ export function TypingAdventure({ onBack, onAward }: { onBack: () => void; onAwa
     loaded.current = true
   }, [])
   // Skip the initial save so the empty default never overwrites stored progress.
-  useEffect(() => { if (loaded.current && progress !== initialProgress.current) localStorage.setItem(STORAGE_KEY, JSON.stringify(progress)) }, [progress])
+  useEffect(() => { if (loaded.current && progress !== initialProgress.current) writeJSON(scopedKey(ADVENTURE_STORAGE_KEY), progress) }, [progress])
   useEffect(() => {
     if (!startedAt || view !== "level" || done) return
     const timer = window.setInterval(() => setElapsed((Date.now() - startedAt) / 1000), 100)
@@ -66,7 +68,8 @@ export function TypingAdventure({ onBack, onAward }: { onBack: () => void; onAwa
     setLastResult({ time, accuracy, medal }); setNewBest(improved)
     setElapsed(time); setDone(true)
     setProgress((old) => ({ ...old, unlocked: Math.max(old.unlocked, current.id + 1), results: { ...old.results, [String(current.id)]: result } }))
-    onAward(medal === "gold" ? 100 : medal === "silver" ? 70 : 45)
+    const xp = reportResult("adventure", { level: current.id, time: Math.round(time * 100) / 100, accuracy, chars: current.sentence.length, medal }, improved)
+    onAward(xp)
     if (current.id === 100) setView("final")
   }
   const areaProgress = (area: string) => adventureLevels.filter((level) => level.area === area && progress.results[String(level.id)]).length
