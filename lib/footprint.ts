@@ -1,3 +1,5 @@
+import { scopedKey } from "@/lib/storage"
+
 export type FootprintGameId = "tracker" | "privacy" | "viral"
 
 export type FootprintGameProgress = { unlocked: number; stars: Record<string, number> }
@@ -49,7 +51,7 @@ export const FOOTPRINT_GAMES: Record<FootprintGameId, FootprintGameMeta> = {
 
 export const FOOTPRINT_IDS = Object.keys(FOOTPRINT_GAMES) as FootprintGameId[]
 
-const KEY = "cyberquest-footprint-v1"
+export const STORAGE_KEY = "cyberquest-footprint-v1"
 
 export function emptyFootprintProgress(): FootprintProgress {
   return {
@@ -62,7 +64,7 @@ export function emptyFootprintProgress(): FootprintProgress {
 export function loadFootprintProgress(): FootprintProgress {
   const base = emptyFootprintProgress()
   try {
-    const raw = localStorage.getItem(KEY)
+    const raw = localStorage.getItem(scopedKey(STORAGE_KEY))
     if (!raw) return base
     const parsed = JSON.parse(raw) as Partial<FootprintProgress>
     for (const id of FOOTPRINT_IDS) {
@@ -77,7 +79,7 @@ export function loadFootprintProgress(): FootprintProgress {
 
 export function saveFootprintProgress(progress: FootprintProgress) {
   try {
-    localStorage.setItem(KEY, JSON.stringify(progress))
+    localStorage.setItem(scopedKey(STORAGE_KEY), JSON.stringify(progress))
   } catch {
     // Storage can be unavailable (private mode); progress then lasts for this session only.
   }

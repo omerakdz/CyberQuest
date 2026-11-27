@@ -65,3 +65,5 @@ export function medalFor(level: AdventureLevel, time: number, accuracy: number):
   return "bronze"
 }
 export const medalRank: Record<Medal, number> = { bronze: 1, silver: 2, gold: 3 }
+
+export const ADVENTURE_STORAGE_KEY = "cyberquest-typing-adventure-v1"

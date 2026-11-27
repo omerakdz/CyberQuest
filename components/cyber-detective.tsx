@@ -16,6 +16,7 @@ import {
   type DetectiveProgress,
 } from "@/lib/detective"
 import { setMusicTrack } from "@/lib/race-audio"
+import { reportResult } from "@/lib/progress"
 
 export function CyberDetective({ onBack, onAward }: { onBack: () => void; onAward: (xp: number) => void }) {
   const [progress, setProgress] = useState<DetectiveProgress>(emptyDetectiveProgress)
@@ -34,11 +35,12 @@ export function CyberDetective({ onBack, onAward }: { onBack: () => void; onAwar
   }, [])
 
   const complete = (game: DetectiveGameId, level: number, stars: number) => {
+    const improved = (progressRef.current[game]?.stars[String(level)] ?? -1) < stars
     const next = recordResult(progressRef.current, game, level, stars)
     progressRef.current = next
     setProgress(next)
     saveDetectiveProgress(next)
-    onAward(50 + 25 * stars)
+    onAward(reportResult(`detective:${game}`, { level, stars }, improved))
   }
 
   if (active) {

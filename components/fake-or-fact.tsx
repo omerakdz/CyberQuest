@@ -5,6 +5,7 @@ import { ArrowLeft, Newspaper } from "lucide-react"
 import { FactGame } from "@/components/fact-game"
 import { FACT_GAMES, FACT_IDS, emptyFactProgress, factCompleted, factStars, loadFactProgress, recordFactResult, saveFactProgress, type FactGameId, type FactProgress } from "@/lib/fact"
 import { setMusicTrack } from "@/lib/race-audio"
+import { reportResult } from "@/lib/progress"
 
 export function FakeOrFact({ onBack, onAward }: { onBack: () => void; onAward: (xp: number) => void }) {
   const [progress, setProgress] = useState<FactProgress>(emptyFactProgress)
@@ -20,11 +21,12 @@ export function FakeOrFact({ onBack, onAward }: { onBack: () => void; onAward: (
   }, [])
 
   const complete = (game: FactGameId, level: number, stars: number) => {
+    const improved = (progressRef.current[game]?.stars[String(level)] ?? -1) < stars
     const next = recordFactResult(progressRef.current, game, level, stars)
     progressRef.current = next
     setProgress(next)
     saveFactProgress(next)
-    onAward(50 + 25 * stars)
+    onAward(reportResult(`fact:${game}`, { level, stars }, improved))
   }
 
   if (active) {

@@ -1,3 +1,5 @@
+import { scopedKey } from "@/lib/storage"
+
 export type DetectiveGameId = "phishing" | "crime" | "password"
 
 export type GameProgress = { unlocked: number; stars: Record<string, number> }
@@ -53,7 +55,7 @@ export const DETECTIVE_GAMES: Record<DetectiveGameId, DetectiveGameMeta> = {
 
 export const DETECTIVE_IDS = Object.keys(DETECTIVE_GAMES) as DetectiveGameId[]
 
-const KEY = "cyberquest-detective-v1"
+export const STORAGE_KEY = "cyberquest-detective-v1"
 
 export function emptyDetectiveProgress(): DetectiveProgress {
   return {
@@ -66,7 +68,7 @@ export function emptyDetectiveProgress(): DetectiveProgress {
 export function loadDetectiveProgress(): DetectiveProgress {
   const base = emptyDetectiveProgress()
   try {
-    const raw = localStorage.getItem(KEY)
+    const raw = localStorage.getItem(scopedKey(STORAGE_KEY))
     if (!raw) return base
     const parsed = JSON.parse(raw) as Partial<DetectiveProgress>
     for (const id of DETECTIVE_IDS) {
@@ -81,7 +83,7 @@ export function loadDetectiveProgress(): DetectiveProgress {
 
 export function saveDetectiveProgress(progress: DetectiveProgress) {
   try {
-    localStorage.setItem(KEY, JSON.stringify(progress))
+    localStorage.setItem(scopedKey(STORAGE_KEY), JSON.stringify(progress))
   } catch {
     // Storage can be unavailable (private mode); progress then lasts for this session only.
   }

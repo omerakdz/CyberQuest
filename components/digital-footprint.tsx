@@ -5,6 +5,7 @@ import { ArrowLeft, Fingerprint } from "lucide-react"
 import { FootprintGame } from "@/components/footprint-game"
 import { FOOTPRINT_GAMES, FOOTPRINT_IDS, emptyFootprintProgress, footprintCompleted, footprintStars, loadFootprintProgress, recordFootprintResult, saveFootprintProgress, type FootprintGameId, type FootprintProgress } from "@/lib/footprint"
 import { setMusicTrack } from "@/lib/race-audio"
+import { reportResult } from "@/lib/progress"
 
 export function DigitalFootprint({ onBack, onAward }: { onBack: () => void; onAward: (xp: number) => void }) {
   const [progress, setProgress] = useState<FootprintProgress>(emptyFootprintProgress)
@@ -20,11 +21,12 @@ export function DigitalFootprint({ onBack, onAward }: { onBack: () => void; onAw
   }, [])
 
   const complete = (game: FootprintGameId, level: number, stars: number) => {
+    const improved = (progressRef.current[game]?.stars[String(level)] ?? -1) < stars
     const next = recordFootprintResult(progressRef.current, game, level, stars)
     progressRef.current = next
     setProgress(next)
     saveFootprintProgress(next)
-    onAward(50 + 25 * stars)
+    onAward(reportResult(`footprint:${game}`, { level, stars }, improved))
   }
 
   if (active) {
