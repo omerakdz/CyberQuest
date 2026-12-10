@@ -18,7 +18,7 @@ Kinderen kunnen als gast spelen; hun voortgang blijft dan op het gebruikte appar
 
 ## In ontwikkeling
 
-In het spellenmenu staan ook Tech Builder, Network Rescue en Logic Quest. Deze spellen zijn nog niet beschikbaar.
+In het spellenmenu staan ook Tech Builder, Network Rescue en Logic Quest. Deze spellen zijn nog niet beschikbaar. We willen CyberQuest in de loop van de tijd steeds verder uitbreiden met nieuwe spellen en mogelijkheden.
 
 ## Over de applicatie
 
