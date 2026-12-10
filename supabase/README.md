@@ -14,6 +14,7 @@ bestand en klik op **Run**, in deze volgorde:
 | 2 | `migrations/20261031010000_race_phaser.sql` | Finish-logica (bestond al) |
 | 3 | `migrations/20261127000000_race_30_players.sql` | **Nieuw:** 30 spelers, heartbeats, eerlijke finish, opruimen van vastgelopen rooms |
 | 4 | `migrations/20261127010000_accounts_progress.sql` | **Nieuw:** profielen, statistieken, highscores, badges, RLS |
+| 5 | `migrations/20261210000000_keep_alive.sql` | **Nieuw:** `keep_alive()` voor de dagelijkse ping (zie onderaan) |
 
 Heb je 1 en 2 al eerder uitgevoerd, dan voer je alleen 3 en 4 uit. Alle bestanden
 kun je zonder risico opnieuw uitvoeren.
@@ -129,3 +130,20 @@ where email = lower('GEBRUIKERSNAAM') || '@spelers.cyberquest.app';
   activiteit worden na 30 minuten gesloten en na 2 dagen verwijderd.
 - Wie de pagina ververst of even geen internet heeft, komt automatisch terug in
   dezelfde room. Er ontstaat nooit een dubbele speler.
+
+## Database actief houden (gratis plan)
+
+Supabase zet gratis projecten na ongeveer 7 dagen zonder activiteit op pauze. Dan
+krijgen spelers "Geen verbinding met de server". De workflow
+`.github/workflows/supabase-keep-alive.yml` roept daarom elke dag `keep_alive()` aan.
+
+Eenmalig instellen:
+1. Voer migratie 5 (`20261210000000_keep_alive.sql`) uit.
+2. GitHub → repo → **Settings → Secrets and variables → Actions → New repository secret**:
+   - `SUPABASE_URL`: de Project URL (bijv. `https://abcd1234.supabase.co`)
+   - `SUPABASE_ANON_KEY`: de anon/publishable key (dezelfde als in `.env.local`)
+3. GitHub → **Actions → Supabase keep-alive → Run workflow** om te testen.
+
+Let op: GitHub zet geplande workflows uit als er 60 dagen niets in de repo gebeurt.
+Je krijgt dan een e-mail; klik op **Enable workflow** om hem weer aan te zetten.
+Een project dat al gepauzeerd is, moet je eerst zelf herstellen in het dashboard.

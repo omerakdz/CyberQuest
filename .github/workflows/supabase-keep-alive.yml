@@ -1,0 +1,61 @@
+# Keeps the free Supabase project active.
+# Supabase pauses free projects after about 7 days without database activity.
+# This workflow runs a tiny query (public.keep_alive) every day, so that never happens.
+#
+# Needed once (GitHub repo -> Settings -> Secrets and variables -> Actions -> New repository secret):
+#   SUPABASE_URL       e.g. https://<project-id>.supabase.co
+#   SUPABASE_ANON_KEY  the anon / publishable key (the same one the website uses)
+# And the migration supabase/migrations/20261210000000_keep_alive.sql must be run.
+
+name: Supabase keep-alive
+
+on:
+  schedule:
+    - cron: "17 6 * * *" # every day at 06:17 UTC
+  workflow_dispatch: # allows a manual run from the Actions tab
+
+permissions:
+  contents: read
+
+concurrency:
+  group: supabase-keep-alive
+  cancel-in-progress: true
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Ping Supabase database
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_ANON_KEY" ]; then
+            echo "::error::Secrets SUPABASE_URL and SUPABASE_ANON_KEY are not set."
+            exit 1
+          fi
+
+          url="${SUPABASE_URL%/}/rest/v1/rpc/keep_alive"
+          for attempt in 1 2 3; do
+            status=$(curl -sS -o response.txt -w "%{http_code}" -X POST "$url" \
+              -H "apikey: $SUPABASE_ANON_KEY" \
+              -H "Authorization: Bearer $SUPABASE_ANON_KEY" \
+              -H "Content-Type: application/json" \
+              -d '{}' --max-time 30) || status=000
+
+            if [ "$status" = "200" ]; then
+              echo "Database is active. Server time: $(cat response.txt)"
+              exit 0
+            fi
+
+            echo "Attempt $attempt failed (HTTP $status): $(cat response.txt 2>/dev/null)"
+            if [ "$status" = "404" ]; then
+              echo "::error::Function keep_alive not found. Run the migration 20261210000000_keep_alive.sql."
+              exit 1
+            fi
+            sleep 20
+          done
+
+          echo "::error::Supabase is not reachable. The project may already be paused: restore it in the Supabase dashboard."
+          exit 1
